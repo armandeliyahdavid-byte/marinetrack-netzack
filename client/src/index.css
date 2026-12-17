@@ -286,7 +286,7 @@ kbd { color: #657881; font-size: 9px; border: 1px solid rgba(159,184,196,.18); p
 @media (max-width: 900px) { .topbar-layers { margin-left: 10px; }.topbar-layer-caption { display: none; } }
 @media (max-width: 560px) { .topbar-layers { margin-left: 8px; padding: 2px; }.topbar-layers button { min-height: 22px; padding: 0 5px; }.topbar-layers button svg { width: 10px; } }
 
-.radar-sweep-line { animation: radar-sweep-rotate 14s linear infinite; }.radar-scope::after { content: ""; position: absolute; z-index: 1; inset: 8%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, rgba(118,247,208,.16) 22deg, transparent 48deg); animation: radar-sweep-rotate 14s linear infinite; pointer-events: none; }.radar-live-dot { animation: radar-live-pulse 3.5s ease-in-out infinite; } @keyframes radar-sweep-rotate { from { transform: rotate(-48deg); } to { transform: rotate(312deg); } } @keyframes radar-live-pulse { 0%, 100% { opacity: .55; box-shadow: 0 0 0 3px rgba(100,220,164,.08); } 50% { opacity: 1; box-shadow: 0 0 0 5px rgba(100,220,164,.2), 0 0 12px rgba(100,220,164,.7); } }
+.radar-sweep-line { animation: radar-sweep-rotate 30s linear infinite; }.radar-scope::after { content: ""; position: absolute; z-index: 1; inset: 8%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, rgba(118,247,208,.16) 22deg, transparent 48deg); animation: radar-sweep-rotate 30s linear infinite; pointer-events: none; }.radar-live-dot { animation: radar-live-pulse 3.5s ease-in-out infinite; } @keyframes radar-sweep-rotate { from { transform: rotate(-48deg); } to { transform: rotate(312deg); } } @keyframes radar-live-pulse { 0%, 100% { opacity: .55; box-shadow: 0 0 0 3px rgba(100,220,164,.08); } 50% { opacity: 1; box-shadow: 0 0 0 5px rgba(100,220,164,.2), 0 0 12px rgba(100,220,164,.7); } }
 
 .sar-contact.sar-new { animation: sar-contact-alert 1.8s ease-out 2; transform-origin: center; }.sar-tooltip { min-width: 155px; line-height: 1.55; }.sar-tooltip strong { color: #ff9caf; font-size: 10px; }.leaflet-tooltip.sar-tooltip { border-color: rgba(255,111,145,.45); background: rgba(12,24,31,.94); color: #dcebed; box-shadow: 0 8px 24px rgba(0,0,0,.3); } @keyframes sar-contact-alert { 0% { opacity: .35; stroke-width: 7; } 45% { opacity: 1; stroke-width: 4; filter: drop-shadow(0 0 8px rgba(255,111,145,.95)); } 100% { opacity: .82; stroke-width: 2; filter: drop-shadow(0 0 2px rgba(255,111,145,.25)); } }
 
@@ -602,3 +602,18 @@ body { background: var(--console-bg); }
 .register-source-badge.ais { color: #a8ebc2; background: rgba(100,220,164,.12); }
 .register-source-badge.register { color: #f1c69a; background: rgba(233,120,78,.12); }
 @media (max-width: 760px) { .register-source-filter { width: 100%; overflow-x: auto; } .register-source-filter button { min-height: 30px; } }
+
+/* === Carte : navires visibles (vue deux ports, marqueurs, badges) === */
+.map-controls { z-index: 30; }
+.map-controls button:active { background: rgba(103,217,223,.28); color: #fff; }
+.leaflet-vessel { width: 26px; height: 32px; margin: 2px auto; border: 2px solid var(--marker-color); border-radius: 50%; background: rgba(3,18,26,.62); box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 2px 8px rgba(0,0,0,.45); }
+.leaflet-vessel-core { left: 6px; top: 3px; width: 12px; height: 24px; border-color: rgba(255,255,255,.9); box-shadow: 0 0 10px currentColor; }
+.leaflet-vessel-core::after { left: 4px; top: 8px; }
+.leaflet-vessel-ring { width: 26px; height: 32px; border-width: 2px; opacity: .5; }
+.leaflet-vessel.selected { width: 38px; height: 42px; margin: 1px auto; }
+.leaflet-vessel.selected .leaflet-vessel-core { left: 9px; top: 5px; width: 16px; height: 30px; }
+.leaflet-vessel-label { left: 30px; top: 9px; }
+.leaflet-port-count-host { background: transparent; border: 0; }
+.leaflet-port-count { display: flex; align-items: center; justify-content: center; gap: 5px; width: 86px; height: 34px; padding: 0 8px; border: 2px solid #ffd166; border-radius: 999px; color: #fff8e1; background: rgba(7,25,32,.92); box-shadow: 0 4px 14px rgba(0,0,0,.5), 0 0 0 2px rgba(255,255,255,.35); font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.leaflet-port-count strong { color: #ffd166; font-size: 15px; }
+.leaflet-port-count:hover { background: rgba(20,60,70,.95); }

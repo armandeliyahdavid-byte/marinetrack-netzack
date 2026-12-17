@@ -48,7 +48,9 @@ type MarineMapProps = {
   vessels: Vessel[];
   selectedId: string;
   showLabels: boolean;
-  focusPort: Port;
+  focusPort: Port | null;
+  mapCommand?: { action: "zoomIn" | "zoomOut" | "overview"; nonce: number } | null;
+  onPortFocus?: (portId: string) => void;
   selectedHistory: Array<[number, number]>;
   secureZoneEnabled: boolean;
   secureZoneRadius: number;
@@ -120,7 +122,14 @@ function dockDisplayCoords(vessel: Vessel, coords: L.LatLngTuple, index: number)
   return [center[0] + (row - 0.5) * 0.012, center[1] + (column - 1) * 0.014];
 }
 
-export default function MarineMap({ vessels, selectedId, showLabels, focusPort, selectedHistory, secureZoneEnabled, secureZoneRadius, mapStyle, globalView = false, marineWeather, sarDetections, selectedSarId, onSarSelect, onSelect, offshorePredictions }: MarineMapProps) {
+const OVERVIEW_BOUNDS: L.LatLngBoundsExpression = [[6.4, -5.8], [-6.2, 13.4]];
+const PORT_BOUNDS: Record<string, L.LatLngBoundsExpression> = {
+  abidjan: [[4.82, -4.5], [5.5, -3.7]],
+  "pointe-noire": [[-5.3, 11.3], [-4.3, 12.1]],
+  "san-pedro": [[4.5, -6.9], [5.0, -6.35]],
+};
+
+export default function MarineMap({ vessels, selectedId, showLabels, focusPort, mapCommand = null, onPortFocus, selectedHistory, secureZoneEnabled, secureZoneRadius, mapStyle, globalView = false, marineWeather, sarDetections, selectedSarId, onSarSelect, onSelect, offshorePredictions }: MarineMapProps) {
   const mapElementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerLayerRef = useRef<L.LayerGroup | null>(null);
@@ -133,14 +142,15 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
   const sarLayerRef = useRef<L.LayerGroup | null>(null);
   const predictionLayerRef = useRef<L.LayerGroup | null>(null);
   const sarSeenRef = useRef(new Map<string, number>());
-  const [zoom, setZoom] = useState(globalView ? 2 : 6);
+  const [zoom, setZoom] = useState(globalView ? 2 : 5);
 
   useEffect(() => {
     if (!mapElementRef.current || mapRef.current) return;
     const map = L.map(mapElementRef.current, {
-      center: globalView ? [20, 0] : [5.0, -3.0],
-      zoom: globalView ? 2 : 6,
-      minZoom: globalView ? 2 : 3,
+      center: globalView ? [20, 0] : [0.2, 3.9],
+      zoom: globalView ? 2 : 5,
+      zoomSnap: 0.25,
+      minZoom: globalView ? 2 : 2.5,
       maxZoom: globalView ? 18 : 19,
       zoomControl: false,
       attributionControl: true,
@@ -171,6 +181,11 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
     sarLayerRef.current = L.layerGroup().addTo(map);
     predictionLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    if (!globalView) {
+      // Vue initiale : les deux ports (Abidjan + Pointe-Noire) dans le cadre.
+      map.fitBounds(OVERVIEW_BOUNDS, { padding: [24, 24] });
+      requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(OVERVIEW_BOUNDS, { padding: [24, 24] }); setZoom(map.getZoom()); });
+    }
     setZoom(map.getZoom());
     map.on("zoomend", () => setZoom(map.getZoom()));
 
@@ -198,17 +213,36 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
   }, [mapStyle]);
 
   useEffect(() => {
-    if (!mapRef.current || globalView) return;
-    const focus = toValidLatLng(focusPort.lat, focusPort.lon);
-    if (!focus) return;
-    const target = L.latLng(focus[0], focus[1]);
-    if (!Number.isFinite(target.lat) || !Number.isFinite(target.lng) || target.lat < -90 || target.lat > 90 || target.lng < -180 || target.lng > 180) return;
+    const map = mapRef.current;
+    if (!map || globalView) return;
     try {
-      mapRef.current.flyTo(target, 5.1, { duration: 0.8 });
+      if (!focusPort) {
+        // Vue d'ensemble : Abidjan et Pointe-Noire visibles ensemble.
+        map.flyToBounds(OVERVIEW_BOUNDS, { padding: [24, 24], duration: 0.8 });
+        return;
+      }
+      const bounds = PORT_BOUNDS[focusPort.id];
+      if (bounds) {
+        // Cadrage sur la zone du port : les navires remplissent l'écran.
+        map.flyToBounds(bounds, { padding: [28, 28], duration: 0.8 });
+        return;
+      }
+      const focus = toValidLatLng(focusPort.lat, focusPort.lon);
+      if (!focus) return;
+      map.flyTo(L.latLng(focus[0], focus[1]), 9, { duration: 0.8 });
     } catch (error) {
-      console.warn("Position de recentrage ignorée : coordonnées Leaflet invalides", { focus, error });
+      console.warn("Recentrage carte ignoré", { focusPort, error });
     }
   }, [focusPort, globalView]);
+
+  // Boutons zoom / recentrer de l'interface (Home) : commandes explicites.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapCommand || mapCommand.nonce === 0) return;
+    if (mapCommand.action === "zoomIn") map.zoomIn(1);
+    else if (mapCommand.action === "zoomOut") map.zoomOut(1);
+    else map.flyToBounds(OVERVIEW_BOUNDS, { padding: [24, 24], duration: 0.8 });
+  }, [mapCommand]);
 
   useEffect(() => {
     const layer = markerLayerRef.current;
@@ -240,18 +274,45 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
       const marker = L.marker(coords, {
         icon: L.divIcon({
           className: "leaflet-vessel-host",
-          iconSize: selected ? [34, 34] : [27, 27],
-          iconAnchor: selected ? [17, 17] : [13.5, 13.5],
+          iconSize: selected ? [44, 44] : [36, 36],
+          iconAnchor: selected ? [22, 22] : [18, 18],
           html: `<span class="leaflet-vessel ${selected ? "selected" : ""} ${isAnchored ? "anchored" : ""} ${vessel.isLive ? "ais-global" : "demo-vessel"} vessel-type-${vessel.type}" style="--marker-color:${color};--vessel-heading:${Number.isFinite(vessel.heading) ? vessel.heading : 0}deg"><span class="leaflet-vessel-core"></span><span class="leaflet-vessel-ring"></span>${label}</span>`,
         }),
         title: vessel.name,
         keyboard: true,
+        zIndexOffset: selected ? 1000 : 500,
       });
       marker.bindTooltip(`<strong>${vessel.name}</strong><br/>${vessel.isLive ? `AIS réel${vessel.updated ? ` · ${escapeHtml(vessel.updated)}` : " · position horodatée"}` : "Données démo"}${vessel.status === "moored" ? " · À quai · regroupement visuel" : isAnchored ? " · Au mouillage" : ""}<br/>Vitesse : ${Number(vessel.speed ?? 0).toFixed(1)} kn<br/>Cap : ${Number.isFinite(Number(vessel.heading)) ? Math.round(Number(vessel.heading)) : "—"}°<br/><small>Position AIS : ${trueCoords[0].toFixed(4)}, ${trueCoords[1].toFixed(4)}</small>`, { direction: "top", offset: [0, -12], className: "leaflet-port-tooltip" });
       marker.on("click", () => onSelect(vessel.id));
       marker.addTo(markerLayer);
     }
-  }, [onSelect, selectedId, showLabels, vessels, zoom]);
+    // Au zoom large, les navires d'un port sont empilés au même point :
+    // un badge compteur bien visible par port, clic = zoom sur le port.
+    if (zoom < 9) {
+      const counts = new Map<string, number>();
+      validVessels.forEach(({ coords }) => {
+        const port = vesselPort(coords[0], coords[1]);
+        if (port) counts.set(port, (counts.get(port) ?? 0) + 1);
+      });
+      counts.forEach((count, port) => {
+        const center = dockCenters[port as keyof typeof dockCenters];
+        const label = port === "abidjan" ? "Abidjan" : port === "pointe-noire" ? "Pointe-Noire" : "San-Pédro";
+        const badge = L.marker(center, {
+          icon: L.divIcon({
+            className: "leaflet-port-count-host",
+            iconSize: [86, 34],
+            iconAnchor: [43, 17],
+            html: `<span class="leaflet-port-count"><strong>${count}</strong> ${label}</span>`,
+          }),
+          title: `${label} : ${count} navires — cliquer pour zoomer`,
+          keyboard: true,
+          zIndexOffset: 2000,
+        });
+        badge.on("click", () => onPortFocus?.(port));
+        badge.addTo(markerLayer);
+      });
+    }
+  }, [onPortFocus, onSelect, selectedId, showLabels, vessels, zoom]);
 
   useEffect(() => {
     const layer = predictionLayerRef.current;
@@ -309,7 +370,7 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
       const isNew = previousTimestamp === undefined || previousTimestamp !== detection.timestamp;
       seen.set(detection.id, detection.timestamp);
       const ageMinutes = Math.max(0, Math.floor((now - detection.timestamp) / 60000));
-      const distanceNm = haversineNm(focusPort.lat, focusPort.lon, detection.latitude, detection.longitude);
+      const distanceNm = haversineNm(focusPort?.lat ?? 5.3167, focusPort?.lon ?? -4.0333, detection.latitude, detection.longitude);
       L.circleMarker(coords, {
         radius: detection.id === selectedSarId ? 11 : 8,
         color: detection.status === "matched" ? "#64dca4" : "#ff6f91",
