@@ -1,0 +1,28 @@
+[
+  {
+    "mmsi": "256909000",
+    "vessel_name": "Cma Cgm Belem",
+    "state": "moored"
+  },
+  {
+    "mmsi": "314001086",
+    "vessel_name": "Iskandar",
+    "state": "moored"
+  },
+  {
+    "mmsi": "477107100",
+    "vessel_name": "Greentec",
+    "state": "moored"
+  },
+  {
+    "mmsi": "677044800",
+    "vessel_name": "Volgo Balt 242",
+    "state": "expected"
+  },
+  {
+    "mmsi": "999000001",
+    "vessel_name": "TEST FUSION AIS",
+    "state": "expected",
+    "eta": "2099-01-01T00:00:00Z"
+  }
+]
