@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -16,6 +16,7 @@ type Vessel = {
   status?: "underway" | "moored" | "anchored";
   heading?: number;
   isLive?: boolean;
+  updated?: string;
 };
 
 type SarDetection = {
@@ -132,6 +133,7 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
   const sarLayerRef = useRef<L.LayerGroup | null>(null);
   const predictionLayerRef = useRef<L.LayerGroup | null>(null);
   const sarSeenRef = useRef(new Map<string, number>());
+  const [zoom, setZoom] = useState(globalView ? 2 : 6);
 
   useEffect(() => {
     if (!mapElementRef.current || mapRef.current) return;
@@ -169,6 +171,8 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
     sarLayerRef.current = L.layerGroup().addTo(map);
     predictionLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    setZoom(map.getZoom());
+    map.on("zoomend", () => setZoom(map.getZoom()));
 
     const resizeObserver = new ResizeObserver(() => map.invalidateSize());
     resizeObserver.observe(mapElementRef.current);
@@ -231,7 +235,8 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
       const isAnchored = vessel.status === "anchored";
       const color = isAnchored ? "#f5c451" : typeColors[vessel.type];
       const selected = vessel.id === selectedId;
-      const label = showLabels ? `<span class="leaflet-vessel-label">${vessel.name}${isAnchored ? " · MOUILLAGE" : ""}</span>` : "";
+      // Anti-superposition : noms seulement au zoom rapproché, ou pour le navire sélectionné.
+      const label = showLabels && (selected || zoom >= 10) ? `<span class="leaflet-vessel-label">${escapeHtml(vessel.name)}${isAnchored ? " · MOUILLAGE" : ""}</span>` : "";
       const marker = L.marker(coords, {
         icon: L.divIcon({
           className: "leaflet-vessel-host",
@@ -242,11 +247,11 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
         title: vessel.name,
         keyboard: true,
       });
-      marker.bindTooltip(`<strong>${vessel.name}</strong><br/>${vessel.isLive ? "AIS live" : "Données démo"}${vessel.status === "moored" ? " · À quai · regroupement visuel" : isAnchored ? " · Au mouillage" : ""}<br/>Vitesse : ${Number(vessel.speed ?? 0).toFixed(1)} kn<br/>Cap : ${Number.isFinite(Number(vessel.heading)) ? Math.round(Number(vessel.heading)) : "—"}°<br/><small>Position AIS : ${trueCoords[0].toFixed(4)}, ${trueCoords[1].toFixed(4)}</small>`, { direction: "top", offset: [0, -12], className: "leaflet-port-tooltip" });
+      marker.bindTooltip(`<strong>${vessel.name}</strong><br/>${vessel.isLive ? `AIS réel${vessel.updated ? ` · ${escapeHtml(vessel.updated)}` : " · position horodatée"}` : "Données démo"}${vessel.status === "moored" ? " · À quai · regroupement visuel" : isAnchored ? " · Au mouillage" : ""}<br/>Vitesse : ${Number(vessel.speed ?? 0).toFixed(1)} kn<br/>Cap : ${Number.isFinite(Number(vessel.heading)) ? Math.round(Number(vessel.heading)) : "—"}°<br/><small>Position AIS : ${trueCoords[0].toFixed(4)}, ${trueCoords[1].toFixed(4)}</small>`, { direction: "top", offset: [0, -12], className: "leaflet-port-tooltip" });
       marker.on("click", () => onSelect(vessel.id));
       marker.addTo(markerLayer);
     }
-  }, [onSelect, selectedId, showLabels, vessels]);
+  }, [onSelect, selectedId, showLabels, vessels, zoom]);
 
   useEffect(() => {
     const layer = predictionLayerRef.current;
