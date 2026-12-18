@@ -2,7 +2,7 @@ import { AlertTriangle, Check, Download, FileText, RefreshCw, ShieldAlert, X } f
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 
-type Props = { onSelectAlert?: (mmsi: string) => void };
+type Props = { onSelectAlert?: (mmsi: string) => void; realVesselCount?: number };
 
 function formatDate(value?: string) {
   return value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
@@ -18,7 +18,7 @@ function exportLatestReport(report: { generated_at: string; model: string; posit
   window.setTimeout(() => popup.print(), 250);
 }
 
-export default function RiskReportsDashboard({ onSelectAlert }: Props) {
+export default function RiskReportsDashboard({ onSelectAlert, realVesselCount = 0 }: Props) {
   const query = trpc.riskReports.dashboard.useQuery(undefined, { refetchInterval: 60_000 });
   const latest = query.data?.reports?.[0];
   const [selectedReport, setSelectedReport] = useState<typeof latest>(undefined);
@@ -31,7 +31,7 @@ export default function RiskReportsDashboard({ onSelectAlert }: Props) {
   return (
     <section className="risk-reports-dashboard" aria-live="polite">
       <div className="risk-reports-header">
-        <div><div className="eyebrow">SUIVI QUOTIDIEN</div><h2>Rapports de risques & alertes</h2><p>Historique archivé depuis Supabase et alertes actives du Golfe de Guinée.</p><span className="demo-data-badge">MODE DÉMONSTRATION AIS · en attente d’un récepteur physique</span></div>
+        <div><div className="eyebrow">SUIVI QUOTIDIEN</div><h2>Rapports de risques & alertes</h2><p>Historique archivé depuis Supabase et alertes actives du Golfe de Guinée.</p>{realVesselCount > 0 ? <span className="demo-data-badge">AIS RÉEL · relais BESS/Wingo · {realVesselCount} navire(s) · positions horodatées</span> : <span className="demo-data-badge">AIS · en attente de positions réelles du relais</span>}</div>
         <div className="risk-reports-actions">
           <button className="toolbar-button" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw size={14} className={query.isFetching ? "spin" : ""} /> Actualiser</button>
           <button className="toolbar-button primary" onClick={() => latest && exportLatestReport(latest)} disabled={!latest}><Download size={14} /> Exporter PDF</button>
