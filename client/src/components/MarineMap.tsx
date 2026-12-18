@@ -297,12 +297,14 @@ export default function MarineMap({ vessels, selectedId, showLabels, focusPort, 
       counts.forEach((count, port) => {
         const center = dockCenters[port as keyof typeof dockCenters];
         const label = port === "abidjan" ? "Abidjan" : port === "pointe-noire" ? "Pointe-Noire" : "San-Pédro";
+        // Largeur auto selon chiffres + nom : jamais de clipping (76 lu « 6 » avant).
+        const badgeWidth = Math.ceil(46 + String(count).length * 10 + label.length * 7.2);
         const badge = L.marker(center, {
           icon: L.divIcon({
             className: "leaflet-port-count-host",
-            iconSize: [86, 34],
-            iconAnchor: [43, 17],
-            html: `<span class="leaflet-port-count"><strong>${count}</strong> ${label}</span>`,
+            iconSize: [badgeWidth, 34],
+            iconAnchor: [badgeWidth / 2, 17],
+            html: `<span class="leaflet-port-count" style="width:${badgeWidth}px"><strong>${count}</strong><span>${label}</span></span>`,
           }),
           title: `${label} : ${count} navires — cliquer pour zoomer`,
           keyboard: true,
