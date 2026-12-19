@@ -3,7 +3,7 @@ import type { SupabasePosition } from "./supabasePositions";
 
 /**
  * Lecture directe du relais BESS public (Wingo + Pelyr).
- * Aucun paramètre refresh n'est jamais envoyé : le relais sert son cache 6 h.
+ * Aucun paramètre refresh n'est jamais envoyé : le relais sert son cache (éco : 12 h Abidjan/Pointe-Noire, 24 h San-Pédro).
  * Cache mémoire serveur 5 min pour ne pas marteler le relais (le front
  * interroge toutes les 15-60 s). Supabase reste optionnel (historique).
  */
@@ -52,7 +52,7 @@ export function normalizeRelayArrival(a: Record<string, unknown>, index = 0): Su
   const ts = Number.isFinite(tsMs) ? new Date(tsMs).toISOString() : new Date().toISOString();
   if (Date.now() - Date.parse(ts) > RELAY_MAX_AGE_MS) return null;
   const zone = String(a.zone ?? "").toLowerCase();
-  const port = zone.includes("abidjan") ? "abidjan" : zone.includes("pointe") ? "pointe-noire" : "offshore";
+  const port = zone.includes("abidjan") ? "abidjan" : zone.includes("pointe") ? "pointe-noire" : zone.includes("san") ? "san-pedro" : "offshore";
   const origin = String(a.origin ?? "wingo").toLowerCase();
   const category = String(a.category ?? "unknown").toLowerCase();
   const sog = num(a.sog), cog = num(a.cog);

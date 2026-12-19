@@ -86,6 +86,7 @@ export default function AisZoneHistoryStats({ frames }: { frames: AisFrame[] }) 
       satellite: zoneFrames.filter((entry) => entry.frame.src === "satellite").length,
     };
   });
+  const offshoreCount = valid.filter((entry) => entry.zone === null).length;
   const totalUnique = valid.length;
   return (
     <section className="ais-zone-history" aria-label="Historique des signaux AIS du relais par zone portuaire">
@@ -142,6 +143,7 @@ export default function AisZoneHistoryStats({ frames }: { frames: AisFrame[] }) 
           </article>
         ))}
       </div>
+      {offshoreCount > 0 && <p className="ais-zone-history-empty">Dont {offshoreCount} navire(s) hors des trois zones portuaires (offshore) : total {totalUnique} = zones + offshore.</p>}
       {!valid.length && <p className="ais-zone-history-empty">Horodatages des signaux indisponibles dans le relais pour le moment.</p>}
     </section>
   );

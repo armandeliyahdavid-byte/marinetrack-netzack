@@ -1,0 +1,6 @@
+# MarineTrack — Cloudflare Pages (statique Vite + Pages Function tRPC).
+# Aucun secret ici : les variables optionnelles se définissent dans
+# Cloudflare Pages > Settings > Environment variables (secrets chiffrés).
+name = "marinetrack"
+compatibility_date = "2026-12-19"
+pages_build_output_dir = "dist/public"

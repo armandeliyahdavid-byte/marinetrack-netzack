@@ -37,22 +37,16 @@ const statusLabel = (status: LiveVessel["status"] | RegisterRow["state"]) =>
 
 const sourceLabel = (source?: Source) => source === "satellite" ? "S-AIS" : source === "terrestrial" ? "T-AIS" : source === "register" ? "Registre" : "Inconnue";
 
-// Affectation exclusive : port du relais prioritaire, BBOX seulement en secours.
-// Un même navire ne peut donc pas être compté dans deux ports.
-function assignedPort(vessel: LiveVessel): "abidjan" | "pointe-noire" | "san-pedro" | null {
-  const tagged = typeof vessel.port === "string" ? vessel.port.toLowerCase() : "";
-  if (tagged === "abidjan" || tagged === "pointe-noire" || tagged === "san-pedro") return tagged;
-  if (vessel.lat >= 4.8 && vessel.lat <= 5.8 && vessel.lon >= -4.8 && vessel.lon <= -3.2) return "abidjan";
-  if (vessel.lat >= -5.5 && vessel.lat <= -4.2 && vessel.lon >= 11.2 && vessel.lon <= 12.5) return "pointe-noire";
-  if (vessel.lat >= 4.55 && vessel.lat <= 4.95 && vessel.lon >= -6.85 && vessel.lon <= -6.35) return "san-pedro";
-  return null;
+function isAbidjan(vessel: LiveVessel) {
+  return vessel.port === "abidjan" || (vessel.lat >= 4.8 && vessel.lat <= 5.8 && vessel.lon >= -4.8 && vessel.lon <= -3.2);
 }
-const isAbidjan = (vessel: LiveVessel) => assignedPort(vessel) === "abidjan";
-const isPointeNoire = (vessel: LiveVessel) => assignedPort(vessel) === "pointe-noire";
-const isSanPedro = (vessel: LiveVessel) => assignedPort(vessel) === "san-pedro";
-function dedupeByMmsi(rows: LiveVessel[]) {
-  const seen = new Set<string>();
-  return rows.filter((row) => (seen.has(row.mmsi) ? false : (seen.add(row.mmsi), true)));
+
+function isPointeNoire(vessel: LiveVessel) {
+  return vessel.port === "pointe-noire" || (vessel.lat >= -5.5 && vessel.lat <= -4.2 && vessel.lon >= 11.2 && vessel.lon <= 12.5);
+}
+
+function isSanPedro(vessel: LiveVessel) {
+  return vessel.port === "san-pedro" || (vessel.lat >= 4.55 && vessel.lat <= 4.95 && vessel.lon >= -6.85 && vessel.lon <= -6.35);
 }
 
 function isReal(source?: Source) {
@@ -62,24 +56,24 @@ function isReal(source?: Source) {
 export default function OperationsPortsView({ vessels, pointeNoireRows, updatedAt, onSelectVessel, onSelectRegister }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const matches = (source?: Source) => filter === "all" || source === filter;
-  const abidjan = useMemo(() => dedupeByMmsi(vessels.filter((vessel) => vessel.isLive !== false && isReal(vessel.source) && matches(vessel.source) && isAbidjan(vessel))), [vessels, filter]);
-  const sanPedro = useMemo(() => dedupeByMmsi(vessels.filter((vessel) => vessel.isLive !== false && isReal(vessel.source) && matches(vessel.source) && isSanPedro(vessel))), [vessels, filter]);
-  const pointeNoire = useMemo(() => dedupeByMmsi(vessels.filter((vessel) => vessel.isLive !== false && isReal(vessel.source) && matches(vessel.source) && isPointeNoire(vessel))), [vessels, filter]);
+  const abidjan = useMemo(() => vessels.filter((vessel) => vessel.isLive !== false && isReal(vessel.source) && matches(vessel.source) && isAbidjan(vessel)), [vessels, filter]);
+  const sanPedro = useMemo(() => vessels.filter((vessel) => vessel.isLive !== false && isReal(vessel.source) && matches(vessel.source) && isSanPedro(vessel)), [vessels, filter]);
+  const pointeNoire = useMemo(() => vessels.filter((vessel) => vessel.isLive !== false && isReal(vessel.source) && matches(vessel.source) && isPointeNoire(vessel)), [vessels, filter]);
   const countStatus = (rows: LiveVessel[], status: LiveVessel["status"]) => rows.filter((vessel) => vessel.status === status).length;
   const countRegister = (state: LiveVessel["status"]) => pointeNoire.filter((row) => row.status === state).length;
   const formattedUpdate = updatedAt ? new Date(updatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "en attente";
 
   return (
-    <section className="operations-ports" aria-label="Opérations ports Abidjan et Pointe-Noire">
+    <section className="operations-ports" aria-label="Opérations ports Abidjan, Pointe-Noire et San-Pédro">
       <header className="operations-ports-header">
         <div><div className="eyebrow">CENTRE OPÉRATIONS · AIS RÉEL</div><h2>Opérations ports</h2><p>Navires effectivement observés dans les zones portuaires ciblées.</p></div>
-        <div className="operations-ports-updated"><span className="live-pulse" /> Dernière lecture <strong>{formattedUpdate}</strong></div>
+        <div className="operations-ports-updated"><span className="live-pulse" /> Mise à jour <strong>{formattedUpdate}</strong></div>
       </header>
       <div className="operations-ports-filters" role="group" aria-label="Filtre de source">
         <button className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>Toutes</button>
         <button className={filter === "terrestrial" ? "active terrestrial" : "terrestrial"} onClick={() => setFilter("terrestrial")}>📡 T-AIS</button>
         <button className={filter === "satellite" ? "active satellite" : "satellite"} onClick={() => setFilter("satellite")}>🛰️ S-AIS</button>
-        <span>{abidjan.length + pointeNoire.length} contact(s) AIS horodatés</span>
+        <span>{abidjan.length + pointeNoire.length + sanPedro.length} contact(s) live</span>
       </div>
       <div className="operations-ports-grid">
         <article className="operations-port-card abidjan">

@@ -17,7 +17,8 @@
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "worker:bess-relay": "tsx workers/bess-relay-supabase.ts",
-    "worker:bess-relay:once": "tsx workers/bess-relay-supabase.ts --once"
+    "worker:bess-relay:once": "tsx workers/bess-relay-supabase.ts --once",
+    "build:cloudflare": "vite build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
