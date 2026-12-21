@@ -1,0 +1,10 @@
+﻿node_modules/
+.env
+.env.*
+!.env.example
+google-tokens.json
+audit-log.json
+actions-queue.json
+archives/
+*.bak
+*.tmp

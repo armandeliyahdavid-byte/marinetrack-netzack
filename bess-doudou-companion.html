@@ -1,0 +1,226 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bess Doudou v2 — Cyber-Command</title>
+  <style>
+    :root {
+      --bg: #070b14; --panel: #0e1626; --panel-2: #131e33; --border: #1e2d4a;
+      --text: #e6edf7; --muted: #8fa2c2; --accent: #38bdf8; --accent-2: #818cf8;
+      --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+    .badge.ok { color: #86efac; border-color: rgba(34,197,94,0.4); }
+    .ticker { background: #09101d; border-bottom: 1px solid var(--border); padding: 8px 20px; font-size: 12px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    main { flex: 1; display: grid; grid-template-columns: 280px 1fr 340px; gap: 14px; padding: 14px; }
+    @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+    .audit-wrap { padding: 0 14px 14px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .persona-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .persona-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .persona-name { font-weight: 600; font-size: 14px; cursor: pointer; }
+    .persona-box.active { border-color: var(--accent); }
+    .status-line { font-size: 12px; color: var(--muted); }
+    button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #050811; font-weight: 700; border: none; }
+    button.approve { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.5); color: #86efac; }
+    button.reject { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .chat-log { flex: 1; min-height: 320px; max-height: 58vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .msg { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+    .msg.user { border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.08); }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .composer { display: flex; gap: 8px; }
+    input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; }
+    .queue-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .queue-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+    .tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #0a1220; border: 1px solid var(--border); }
+    .tag.pending { color: var(--warn); }
+    .tag.executed, .tag.approved { color: var(--ok); }
+    .tag.rejected { color: var(--err); }
+    .ext-ref { font-size: 11px; color: var(--accent); word-break: break-all; }
+    .ext-ref a { color: var(--accent); }
+    .row { display: flex; gap: 6px; }
+    .mem-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .mem-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-2); padding: 7px 9px; border-radius: 8px; font-size: 12px; }
+    #auditList { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span id="wsDot" class="dot"></span><span>BESS DOUDOU v2 — CYBER-COMMAND</span></div>
+    <div class="badges">
+      <span id="wsBadge" class="badge">WS: déconnecté</span>
+      <span id="googleBadge" class="badge">Google OAuth2: vérif...</span>
+      <button id="routineBtn" type="button">Routine Pipeline</button>
+    </div>
+  </header>
+  <div id="ticker" class="ticker">Initialisation du bus temps réel...</div>
+  <main>
+    <section class="card">
+      <h2>Personas & Contrôle</h2>
+      <div id="personasContainer"></div>
+      <h2>Mémoire Persistante</h2>
+      <div id="memoryList" class="mem-list"></div>
+      <div class="row">
+        <input id="memKey" placeholder="Clé" />
+        <input id="memVal" placeholder="Valeur" />
+        <button id="addMemBtn" type="button">+</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Console Conversationnelle (<span id="activePersonaLabel">Bess Doudou</span>)</h2>
+      <div id="chatLog" class="chat-log"></div>
+      <form id="composer" class="composer">
+        <input id="promptInput" placeholder="Demande une relance, un audit ICP ou une mise à jour mémoire..." autocomplete="off" />
+        <button class="primary" type="submit">Envoyer</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>File de Validation (HITL)</h2>
+      <div id="queueList" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:72vh;"></div>
+    </section>
+  </main>
+  <div class="audit-wrap">
+    <section class="card" id="auditPanel" aria-label="Journal d'audit">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2>Journal d'audit (/api/audit)</h2>
+        <button id="refreshAuditBtn" type="button">Actualiser</button>
+      </div>
+      <div id="auditList"><div class="status-line">Chargement de /api/audit...</div></div>
+    </section>
+  </div>
+  <script>
+    const PERSONA_META = {
+      bess: { name: 'Bess Doudou', role: 'Sales Companion' },
+      jarvis: { name: 'Jarvis', role: 'Ops & Data CRM' },
+      trading: { name: 'Trading', role: 'Signaux & Expansion' }
+    };
+    let activePersona = 'bess';
+    let pausedState = { bess: false, jarvis: false, trading: false };
+    let statusState = { bess: { state: 'idle', detail: 'En veille' }, jarvis: { state: 'idle', detail: 'En veille' }, trading: { state: 'idle', detail: 'En veille' } };
+    let memoryData = {}, queueData = [], ws;
+    const el = (id) => document.getElementById(id);
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const escapeAttr = (s) => escapeHtml(s).replace(/`/g, '&#96;');
+    const setTicker = (msg) => { el('ticker').textContent = `[${new Date().toLocaleTimeString('fr-FR')}] ${msg}`; };
+    function setGoogleBadge(connected) {
+      const b = el('googleBadge');
+      b.textContent = connected ? 'Google OAuth2: connecté' : 'Google OAuth2: simulation locale';
+      b.className = connected ? 'badge ok' : 'badge';
+    }
+    function renderPersonas() {
+      const container = el('personasContainer'); container.innerHTML = '';
+      Object.entries(PERSONA_META).forEach(([key, meta]) => {
+        const box = document.createElement('div');
+        box.className = `persona-box ${activePersona === key ? 'active' : ''}`;
+        const isPaused = Boolean(pausedState[key]);
+        const st = statusState[key] || { state: 'idle', detail: 'En veille' };
+        box.innerHTML = `<div class="persona-top"><span class="persona-name" data-select="${key}">${meta.name}</span><button data-pause="${key}" type="button">${isPaused ? 'Reprendre' : 'Pause'}</button></div><div class="status-line">${meta.role} — <strong>${isPaused ? 'PAUSED' : st.state}</strong> (${st.detail})</div>`;
+        container.appendChild(box);
+      });
+      el('activePersonaLabel').textContent = PERSONA_META[activePersona].name;
+    }
+    function renderMemory() {
+      const list = el('memoryList'); list.innerHTML = '';
+      Object.entries(memoryData).forEach(([k, v]) => {
+        const row = document.createElement('div'); row.className = 'mem-row';
+        row.innerHTML = `<span><strong>${escapeHtml(k)}</strong>: ${escapeHtml(String(v))}</span><button data-del-mem="${escapeAttr(k)}" type="button">×</button>`;
+        list.appendChild(row);
+      });
+    }
+    function renderExternalRef(ref) {
+      if (!ref) return '';
+      if (ref.startsWith('http://') || ref.startsWith('https://')) return `<div class="ext-ref">Réf: <a href="${escapeAttr(ref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref)}</a></div>`;
+      return `<div class="ext-ref">Réf: ${escapeHtml(ref)}</div>`;
+    }
+    function renderQueue() {
+      const list = el('queueList'); list.innerHTML = '';
+      if (!queueData.length) { list.innerHTML = '<div class="status-line">Aucune action en attente.</div>'; return; }
+      [...queueData].reverse().forEach(item => {
+        const div = document.createElement('div'); div.className = 'queue-item';
+        const actionsHtml = item.status === 'pending' ? `<div class="row"><button class="approve" data-decide="approve" data-id="${escapeAttr(item.id)}" type="button">Approuver</button><button class="reject" data-decide="reject" data-id="${escapeAttr(item.id)}" type="button">Rejeter</button></div>` : '';
+        div.innerHTML = `<div class="queue-head"><span>${escapeHtml(item.channel)} — ${escapeHtml(item.prospect)}</span><span class="tag ${escapeAttr(item.status)}">${escapeHtml(item.status)}</span></div><div>${escapeHtml(item.draftContent)}</div>${renderExternalRef(item.externalRef)}${item.error ? `<div style="color:var(--err)">Erreur: ${escapeHtml(item.error)}</div>` : ''}${actionsHtml}`;
+        list.appendChild(div);
+      });
+    }
+    function appendChat(author, text, isUser = false) {
+      const log = el('chatLog'); const div = document.createElement('div');
+      div.className = `msg ${isUser ? 'user' : ''}`;
+      div.innerHTML = `<div class="msg-meta">${escapeHtml(author)} • ${new Date().toLocaleTimeString('fr-FR')}</div>${escapeHtml(text)}`;
+      log.appendChild(div); log.scrollTop = log.scrollHeight;
+    }
+    async function loadAuditLog() {
+      const list = el('auditList'); if (!list) return;
+      try {
+        const res = await fetch('/api/audit', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const logs = await res.json();
+        if (!Array.isArray(logs) || !logs.length) { list.innerHTML = '<div class="status-line">Aucune entrée d\'audit enregistrée.</div>'; return; }
+        list.innerHTML = [...logs].reverse().slice(0, 50).map(entry => {
+          const ts = entry.timestamp ? new Date(entry.timestamp).toLocaleString('fr-FR') : '';
+          const eventName = String(entry.event || 'event');
+          const persona = entry.persona ? ` · ${entry.persona}` : '';
+          const ref = entry.externalRef ? ` · ${entry.externalRef}` : '';
+          const detail = entry.detail ? ` — ${entry.detail}` : '';
+          return `<div class="mem-row"><span><strong>${escapeHtml(eventName)}</strong>${escapeHtml(persona)}${escapeHtml(ref)}${escapeHtml(detail)}</span><span class="status-line">${escapeHtml(ts)}</span></div>`;
+        }).join('');
+      } catch (err) {
+        list.innerHTML = `<div style="color:var(--err)">Erreur audit : ${escapeHtml(err.message || err)}</div>`;
+      }
+    }
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}`);
+      ws.onopen = () => { el('wsDot').className = 'dot ok'; el('wsBadge').textContent = 'WS: connecté'; setTicker('Connexion temps réel établie'); loadAuditLog(); };
+      ws.onclose = () => { el('wsDot').className = 'dot'; el('wsBadge').textContent = 'WS: reconnexion...'; setTimeout(connectWS, 2500); };
+      ws.onmessage = (evt) => {
+        const data = JSON.parse(evt.data);
+        if (data.type === 'init') { memoryData = data.memory || {}; queueData = data.queue || []; pausedState = data.paused || pausedState; setGoogleBadge(Boolean(data.googleConnected)); renderPersonas(); renderMemory(); renderQueue(); }
+        else if (data.type === 'ticker') setTicker(data.message);
+        else if (data.type === 'status_update') { statusState[data.persona] = { state: data.state, detail: data.detail }; renderPersonas(); }
+        else if (data.type === 'pause_update') { pausedState = data.paused || pausedState; renderPersonas(); loadAuditLog(); }
+        else if (data.type === 'memory_update') { memoryData = data.memory || {}; renderMemory(); loadAuditLog(); }
+        else if (data.type === 'queue_update') { queueData = data.queue || []; renderQueue(); loadAuditLog(); }
+        else if (data.type === 'chat_reply') appendChat((PERSONA_META[data.persona]?.name) || data.persona, data.text, false);
+      };
+    }
+    document.addEventListener('click', (e) => {
+      const sel = e.target.closest('[data-select]');
+      if (sel) { activePersona = sel.dataset.select; renderPersonas(); return; }
+      const pauseKey = e.target.dataset.pause;
+      if (pauseKey && ws?.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'toggle_pause', persona: pauseKey })); return; }
+      const decide = e.target.dataset.decide, actionId = e.target.dataset.id;
+      if (decide && actionId && ws?.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'tool_update', actionId, decision: decide })); return; }
+      const delKey = e.target.dataset.delMem;
+      if (delKey && ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'delete_memory', key: delKey }));
+    });
+    el('composer').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = el('promptInput'), text = input.value.trim();
+      if (!text || ws?.readyState !== WebSocket.OPEN) return;
+      appendChat('Vous', text, true);
+      ws.send(JSON.stringify({ type: 'chat_input', persona: activePersona, text }));
+      input.value = '';
+    });
+    el('addMemBtn').addEventListener('click', () => {
+      const k = el('memKey').value.trim(), v = el('memVal').value.trim();
+      if (!k || ws?.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: 'add_memory', key: k, value: v }));
+      el('memKey').value = ''; el('memVal').value = '';
+    });
+    el('routineBtn').addEventListener('click', () => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'trigger_routine' })); });
+    el('refreshAuditBtn').addEventListener('click', loadAuditLog);
+    renderPersonas(); renderQueue(); connectWS();
+  </script>
+</body>
+</html>
