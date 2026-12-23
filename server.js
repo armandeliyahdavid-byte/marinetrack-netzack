@@ -1,3 +1,4 @@
+﻿import { callWorker } from './lib/workerBridge.js';
 function withTimeout(promise, ms = 20000) {
   let timer;
   const timeout = new Promise((_, reject) => {
@@ -391,8 +392,67 @@ app.get("/api/auth/google/callback", async (req, res) => {
   }
 });
 
+// === PONT CLOUDFLARE WORKER (bess-doudou-as) ===
+app.get("/api/worker/health", async (req, res) => {
+  const result = await callWorker("/health", { method: "GET" });
+  return res.status(result.ok ? 200 : 503).json({
+    ok: result.ok,
+    status: result.status,
+    error: result.error,
+    worker: result.data,
+  });
+});
+
+app.post("/api/worker/ai", async (req, res) => {
+  const { prompt, persona = "bess", messages, context } = req.body || {};
+  const result = await callWorker("/api/ai", {
+    method: "POST",
+    body: { prompt, persona, messages, context },
+  });
+
+  if (result.ok) {
+    return res.json({ ok: true, source: "cloudflare_worker", data: result.data });
+  }
+  return res.status(result.status || 502).json({
+    ok: false,
+    source: "cloudflare_worker_error",
+    error: result.error,
+    data: result.data,
+  });
+});
+
+app.get("/api/worker/marine", async (req, res) => {
+  const result = await callWorker("/api/marine", { method: "GET" });
+  return res.status(result.ok ? 200 : 502).json({
+    ok: result.ok,
+    data: result.data,
+    error: result.error,
+  });
+});
+
+app.get("/api/worker/rapport", async (req, res) => {
+  const result = await callWorker("/api/rapport", { method: "GET" });
+  return res.status(result.ok ? 200 : 502).json({
+    ok: result.ok,
+    data: result.data,
+    error: result.error,
+  });
+});
+
+app.get("/api/worker/gmail-hitl/preview", async (req, res) => {
+  const result = await callWorker("/api/gmail-hitl", { method: "GET" });
+  return res.status(result.ok ? 200 : 502).json({
+    ok: result.ok,
+    readOnly: true,
+    sendEnabled: process.env.GMAIL_SEND_ENABLED === "true",
+    data: result.data,
+  });
+});
+// === FIN PONT CLOUDFLARE WORKER ===
 server.listen(PORT, () => {
   console.log(`Serveur Bess Doudou v2 actif sur http://localhost:${PORT}`);
 });
+
+
 
 
