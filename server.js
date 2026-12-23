@@ -404,10 +404,18 @@ app.get("/api/worker/health", async (req, res) => {
 });
 
 app.post("/api/worker/ai", async (req, res) => {
-  const { prompt, persona = "bess", messages, context } = req.body || {};
+  const { message, prompt, persona = "bess", messages, context } = req.body || {};
+  const normalizedMessage = String(message ?? prompt ?? "").trim();
+  const normalizedPrompt = String(prompt ?? message ?? "").trim();
   const result = await callWorker("/api/ai", {
     method: "POST",
-    body: { prompt, persona, messages, context },
+    body: {
+      message: normalizedMessage,
+      prompt: normalizedPrompt,
+      persona,
+      messages,
+      context,
+    },
   });
 
   if (result.ok) {
@@ -452,6 +460,7 @@ app.get("/api/worker/gmail-hitl/preview", async (req, res) => {
 server.listen(PORT, () => {
   console.log(`Serveur Bess Doudou v2 actif sur http://localhost:${PORT}`);
 });
+
 
 
 
