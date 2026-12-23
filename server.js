@@ -407,13 +407,20 @@ app.post("/api/worker/ai", async (req, res) => {
   const { message, prompt, persona = "bess", messages, context } = req.body || {};
   const normalizedMessage = String(message ?? prompt ?? "").trim();
   const normalizedPrompt = String(prompt ?? message ?? "").trim();
+  const normalizedMessages =
+    Array.isArray(messages) && messages.length > 0
+      ? messages
+      : normalizedMessage
+        ? [{ role: "user", content: normalizedMessage }]
+        : undefined;
+
   const result = await callWorker("/api/ai", {
     method: "POST",
     body: {
       message: normalizedMessage,
       prompt: normalizedPrompt,
       persona,
-      messages,
+      messages: normalizedMessages,
       context,
     },
   });
